@@ -1,0 +1,86 @@
+{
+  "ok": true,
+  "source": "store/store.xlsx",
+  "imagesDir": "store/images/",
+  "generatedAt": "2026-12-24T17:30:42.868Z",
+  "count": 7,
+  "items": [
+    {
+      "id": "ST-001",
+      "name": "Royal Brass Show Bridle",
+      "category": "Tack & Saddlery",
+      "price": 12500,
+      "stock": "In Stock",
+      "image": "bridle.jpg",
+      "imageUrl": "store/images/bridle.jpg",
+      "hasImage": true,
+      "description": "Hand-stitched vegetable-tanned leather show bridle with antique brass buckles tailored for Marwari & Arabian heads."
+    },
+    {
+      "id": "ST-002",
+      "name": "Handcrafted Leather Saddle",
+      "category": "Tack & Saddlery",
+      "price": 38000,
+      "stock": "In Stock",
+      "image": "saddle.jpg",
+      "imageUrl": "store/images/saddle.jpg",
+      "hasImage": true,
+      "description": "Balanced deep-seat equestrian saddle crafted from full-grain harness leather for comfort, posture, and durability."
+    },
+    {
+      "id": "ST-003",
+      "name": "Complete Grooming Brush Kit",
+      "category": "Grooming",
+      "price": 4200,
+      "stock": "In Stock",
+      "image": "grooming-kit.jpg",
+      "imageUrl": "store/images/grooming-kit.jpg",
+      "hasImage": true,
+      "description": "7-piece wooden-back grooming set including dandy brush, body brush, mane comb, curry comb, sweat scraper, and hoof pick."
+    },
+    {
+      "id": "ST-004",
+      "name": "Summer Breathable Horse Rug",
+      "category": "Care & Rugs",
+      "price": 6800,
+      "stock": "In Stock",
+      "image": "horse-rug.jpg",
+      "imageUrl": "store/images/horse-rug.jpg",
+      "hasImage": true,
+      "description": "Lightweight UV-reflective cotton-mesh stable and paddock rug with adjustable chest straps and soft shoulder lining."
+    },
+    {
+      "id": "ST-005",
+      "name": "Equine Biotin & Hoof Care",
+      "category": "Nutrition",
+      "price": 2950,
+      "stock": "In Stock",
+      "image": "hoof-supplement.jpg",
+      "imageUrl": "store/images/hoof-supplement.jpg",
+      "hasImage": true,
+      "description": "Daily biotin, zinc, and methionine supplement formulated to strengthen hoof walls, joints, and glossy coat condition."
+    },
+    {
+      "id": "ST-006",
+      "name": "Electrolyte Hydration Powder",
+      "category": "Nutrition",
+      "price": 1850,
+      "stock": "Low Stock",
+      "image": "electrolyte.jpg",
+      "imageUrl": "store/images/electrolyte.jpg",
+      "hasImage": true,
+      "description": "Balanced mineral electrolyte formula for rapid hydration recovery after riding, training, shows, and hot Rajasthan summers."
+    },
+    {
+      "id": "ST-007",
+      "name": "Electrolyte Hydration Powder Plus",
+      "category": "Nutrition",
+      "price": 2555,
+      "stock": "In Stock",
+      "image": "electrolyte.jpg",
+      "imageUrl": "store/images/electrolyte.jpg",
+      "hasImage": true,
+      "description": "Balanced mineral electrolyte formula for rapid hydration recovery after riding, training, shows, and hot Rajasthan summers."
+    }
+  ]
+}

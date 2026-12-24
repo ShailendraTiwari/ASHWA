@@ -2012,14 +2012,15 @@ function renderStoreItems() {
         ? ''
         : 'buy-badge';
       const waMsg = encodeURIComponent(`Hello ASHWA, I would like to order: ${item.name} (${item.id}) - ${formatPrice(item.price)}`);
-      const mediaHtml =
-        item.hasImage && item.imageUrl && item.imageUrl.startsWith('/store/images/')
-          ? `<img src="${escapeHtml(item.imageUrl)}" alt="${safeName}" loading="lazy" />`
-          : `<div class="store-img-placeholder">
-               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-               <strong>Add Photo</strong>
-               <span>store/images/${safeImgName}</span>
-             </div>`;
+      const normalizedImgUrl = String(item.imageUrl || '').replace(/^\/+/, '');
+      const validStoreImg = Boolean(item.hasImage && normalizedImgUrl.startsWith('store/images/'));
+      const mediaHtml = validStoreImg
+        ? `<img src="${escapeHtml(normalizedImgUrl)}" alt="${safeName}" loading="lazy" />`
+        : `<div class="store-img-placeholder">
+             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+             <strong>Add Photo</strong>
+             <span>store/images/${safeImgName}</span>
+           </div>`;
 
       return `
         <article class="store-card" data-store-id="${safeId}">
@@ -2047,23 +2048,45 @@ function renderStoreItems() {
 
 async function loadHorseStore(notify = false) {
   const statusEl = document.getElementById('store-status-line');
+  let data = null;
+  let loadedFromStatic = false;
+
+  // 1. Try live local Excel API (when running serve.js locally or on a Node host)
   try {
     const res = await fetch('/api/store', { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    storeItems = Array.isArray(data.items) ? data.items : [];
-    if (statusEl) {
-      statusEl.textContent = `Loaded ${storeItems.length} item(s) live from ${data.source || 'store/store.xlsx'} • Images folder: ${data.imagesDir || 'store/images/'}`;
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !ct.includes('application/json')) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+  } catch {
+    // 2. Fallback to static store/store.json (for GitHub Pages and static hosting)
+    try {
+      const staticRes = await fetch('store/store.json', { cache: 'no-store' });
+      if (!staticRes.ok) throw new Error('HTTP ' + staticRes.status);
+      data = await staticRes.json();
+      loadedFromStatic = true;
+    } catch {
+      data = null;
     }
+  }
+
+  if (data && Array.isArray(data.items)) {
+    storeItems = data.items;
+    if (statusEl) statusEl.textContent = '';
     if (activeStoreCategory !== 'all' && !storeItems.some((i) => i.category === activeStoreCategory)) {
       activeStoreCategory = 'all';
     }
     renderStoreFilters();
     renderStoreItems();
-    if (notify) showToast(`Reloaded ${storeItems.length} items from store/store.xlsx.`);
-  } catch {
+    if (notify) {
+      showToast(
+        loadedFromStatic
+          ? `Reloaded ${storeItems.length} items from store/store.json (synced from Excel).`
+          : `Reloaded ${storeItems.length} items from store/store.xlsx.`
+      );
+    }
+  } else {
     if (statusEl) {
-      statusEl.textContent = 'Start the local server (http://localhost:8080/) to read products live from store/store.xlsx.';
+      statusEl.textContent = 'Could not load Horse Store catalog. Ensure store/store.json exists or run serve.js locally.';
     }
     renderStoreItems();
   }
