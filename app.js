@@ -2283,6 +2283,14 @@ function initVaccinatorModal() {
               </div>`
             : `<span class="vacc-dir-meta" style="display:inline-block;margin-top:4px;">${(v.docs || []).length} certificate/degree document(s) uploaded</span>`;
 
+        const maskRegNo = (reg) => {
+          const s = String(reg || '').trim();
+          if (!s) return '';
+          if (s.length <= 4) return '*'.repeat(s.length);
+          return s.slice(0, -4) + '****';
+        };
+        const displayLicense = v.license ? (adminActive ? v.license : maskRegNo(v.license)) : '';
+
         return `
           <article class="vacc-dir-card">
             <div class="vacc-dir-avatar">${avatarHtml}</div>
@@ -2290,7 +2298,7 @@ function initVaccinatorModal() {
               <h4>${escapeHtml(v.name)}</h4>
               <div class="vacc-dir-meta">${escapeHtml(v.role)} • ${escapeHtml(String(v.experienceYears))} yr(s) exp • ${escapeHtml(v.location)}</div>
               <div class="vacc-dir-details">
-                <strong>Qualification:</strong> ${escapeHtml(v.degree)}${v.license ? ` • <strong>Reg:</strong> ${escapeHtml(v.license)}` : ''}
+                <strong>Qualification:</strong> ${escapeHtml(v.degree)}${displayLicense ? ` • <strong>Reg:</strong> ${escapeHtml(displayLicense)}` : ''}
                 ${v.notes ? `<br/>${escapeHtml(v.notes)}` : ''}
               </div>
               ${docsHtml}
