@@ -2701,6 +2701,401 @@ body {
   }
 }
 
+/* Vaccinator Register Admin-style pill link (aligned parallel to ECG icon) */
+.support-card-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.support-card-top-bar .support-icon {
+  margin-bottom: 0;
+}
+
+.admin-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--espresso-dark);
+  text-decoration: none;
+  padding: 3px 11px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.admin-pill-link:hover {
+  background: var(--gold);
+  color: #FFFFFF;
+}
+
+/* Vaccinator Register Popup & Directory */
+.modal-vaccinator {
+  max-width: 860px;
+  max-height: 94dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vacc-modal-body {
+  padding: 24px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vacc-docs-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.vacc-docs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.vacc-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  font-size: 0.76rem;
+  color: var(--espresso-dark);
+  max-width: 100%;
+}
+
+.vacc-doc-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+
+.vacc-doc-remove {
+  background: transparent;
+  border: none;
+  color: var(--maroon-accent);
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.vacc-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.vacc-directory-wrap {
+  margin-top: 38px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--gold-border);
+  border-top: 4px solid var(--gold);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+.vacc-directory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.vacc-directory-header h3 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--espresso-dark);
+  margin-top: 2px;
+}
+
+.vacc-dir-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.vacc-dir-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg-cream);
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius-sm);
+  align-items: flex-start;
+}
+
+.vacc-dir-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  border: 1.5px solid var(--gold);
+  color: var(--espresso-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1.25rem;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.vacc-dir-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vacc-dir-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.vacc-dir-info h4 {
+  font-family: var(--font-serif);
+  font-size: 1.22rem;
+  color: var(--espresso-dark);
+  margin-bottom: 2px;
+}
+
+.vacc-dir-meta {
+  font-size: 0.78rem;
+  color: var(--gold-deep);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.vacc-dir-details {
+  font-size: 0.82rem;
+  color: var(--text-body);
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+
+.vacc-dir-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.vacc-dir-doc-link {
+  font-size: 0.74rem;
+  color: var(--espresso-dark);
+  background: #FFFFFF;
+  border: 1px solid var(--gold-border);
+  padding: 2px 9px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.vacc-dir-doc-link:hover {
+  background: var(--gold);
+  color: #FFFFFF;
+  border-color: var(--gold);
+}
+
+@media (max-width: 720px) {
+  .vacc-modal-body {
+    padding: 18px 16px 22px;
+  }
+  .vacc-dir-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   FLOATING "ASK ME" CHAT BUTTON & SLIDE-UP WIDGET
+   ========================================================================== */
+.ask-me-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #F1D793;
+  background: linear-gradient(135deg, #4A3219 0%, #8E6E2E 100%);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 10px 28px rgba(56, 36, 16, 0.34);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ask-me-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(56, 36, 16, 0.42);
+}
+
+.ask-me-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 84px;
+  z-index: 46;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - 110px));
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 22px 52px rgba(56, 36, 16, 0.32);
+  overflow: hidden;
+}
+
+.ask-me-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  background: linear-gradient(135deg, #382410 0%, #6A4922 100%);
+  color: #FFFFFF;
+  border-bottom: 2px solid var(--gold);
+}
+
+.ask-me-header strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  letter-spacing: 0.03em;
+}
+
+.ask-me-header span {
+  display: block;
+  font-size: 0.72rem;
+  color: #F4EAD3;
+}
+
+.ask-me-close {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.ask-me-close:hover {
+  background: var(--gold);
+}
+
+.ask-me-messages {
+  padding: 14px;
+  background: var(--bg-cream);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 210px;
+  border-bottom: 1px solid var(--gold-border);
+}
+
+.ask-msg {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  max-width: 92%;
+  word-wrap: break-word;
+}
+
+.ask-msg-bot {
+  align-self: flex-start;
+  background: #FFFFFF;
+  border: 1px solid var(--gold-border);
+  color: var(--espresso-dark);
+}
+
+.ask-msg-user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #B59142 0%, #8E6E2E 100%);
+  color: #FFFFFF;
+}
+
+.ask-msg-meta {
+  display: block;
+  font-size: 0.68rem;
+  opacity: 0.82;
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+
+.ask-me-form {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: #FFFFFF;
+}
+
+.ask-me-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ask-me-form .luxury-input,
+.ask-me-form .luxury-select {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 560px) {
+  .ask-me-fab {
+    right: 14px;
+    bottom: 14px;
+    padding: 11px 14px;
+    font-size: 0.82rem;
+  }
+  .ask-me-panel {
+    right: 12px;
+    bottom: 72px;
+    max-height: calc(100dvh - 88px);
+  }
+  .ask-me-row {
+    grid-template-columns: 1fr;
+  }
+  .ask-me-form .luxury-input,
+  .ask-me-form .luxury-select {
+    font-size: 16px;
+  }
+}
+
 .science-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

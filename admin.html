@@ -380,6 +380,10 @@
               <span class="admin-kpi-num" id="kpi-buy">0</span>
               <span class="admin-kpi-label">Buy Horses</span>
             </button>
+            <button type="button" class="admin-kpi-card" data-type-filter="vaccinator">
+              <span class="admin-kpi-num" id="kpi-vaccinator">0</span>
+              <span class="admin-kpi-label">Vaccinators</span>
+            </button>
           </div>
 
           <!-- Filter & Action Toolbar -->
@@ -391,6 +395,7 @@
               <button type="button" class="filter-pill admin-filter-pill" data-type-filter="trainer">Trainer</button>
               <button type="button" class="filter-pill admin-filter-pill" data-type-filter="sale">Sale Horse</button>
               <button type="button" class="filter-pill admin-filter-pill" data-type-filter="buy">Buy Horse</button>
+              <button type="button" class="filter-pill admin-filter-pill" data-type-filter="vaccinator">Vaccinator</button>
             </div>
 
             <div class="admin-toolbar-right">
@@ -422,6 +427,42 @@
                 </tr>
               </thead>
               <tbody id="admin-table-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Ask Me Chat Questions Table (reads data/questions.xlsx) -->
+          <div class="admin-toolbar" style="margin-top: 34px;">
+            <div>
+              <h3 style="font-family: var(--font-serif); font-size: 1.7rem; color: var(--espresso-dark); margin: 0;">
+                Ask Me Questions (<span id="admin-questions-count">0</span>)
+              </h3>
+            </div>
+            <div class="admin-toolbar-right">
+              <div class="search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input type="text" id="admin-questions-search" placeholder="Filter questions by name, topic..." aria-label="Filter Ask Me questions" />
+              </div>
+              <span id="admin-questions-source" class="status-pill-sm active">Source: data/questions.xlsx</span>
+              <button type="button" id="admin-questions-refresh-btn" class="btn btn-outline-gold btn-sm">Refresh</button>
+              <a id="admin-download-questions-btn" href="#" class="btn btn-gold btn-sm">Download Questions (.xlsx)</a>
+            </div>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table" aria-label="Ask Me chat questions stored in data/questions.xlsx">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Phone / WhatsApp</th>
+                  <th>Topic</th>
+                  <th>Question / Query</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th class="no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-questions-body"></tbody>
             </table>
           </div>
         </section>
@@ -487,12 +528,115 @@
       }
     }
 
+    let cachedQuestions = [];
+    let questionsSearchQuery = '';
+
     function updateDownloadLink() {
       const dl = document.getElementById('admin-download-xlsx-btn');
+      const qDl = document.getElementById('admin-download-questions-btn');
       const token = getToken();
       if (dl) {
         dl.href = token ? `/api/records/download?token=${encodeURIComponent(token)}` : '#';
       }
+      if (qDl) {
+        qDl.href = token ? `/api/questions/download?token=${encodeURIComponent(token)}` : '#';
+      }
+    }
+
+    async function fetchQuestionsFromExcel() {
+      const badge = document.getElementById('admin-questions-source');
+      try {
+        const res = await fetch('/api/questions', {
+          headers: { Authorization: `Bearer ${getToken()}` },
+          cache: 'no-store'
+        });
+        if (res.status === 401) return [];
+        const data = await res.json();
+        cachedQuestions = Array.isArray(data.questions) ? data.questions : [];
+        if (badge) {
+          badge.textContent = `Source: ${data.source || 'data/questions.xlsx'}`;
+          badge.className = 'status-pill-sm active';
+        }
+        return cachedQuestions;
+      } catch {
+        cachedQuestions = [];
+        if (badge) {
+          badge.textContent = 'Questions Excel API offline';
+          badge.className = 'status-pill-sm paused';
+        }
+        return [];
+      }
+    }
+
+    function renderQuestionsTable() {
+      const tbody = document.getElementById('admin-questions-body');
+      const countEl = document.getElementById('admin-questions-count');
+      if (!tbody) return;
+      const q = questionsSearchQuery.trim().toLowerCase();
+      const filtered = cachedQuestions.filter((item) => {
+        if (!q) return true;
+        return [item.id, item.name, item.phone, item.topic, item.question, item.status, item.date]
+          .join(' ')
+          .toLowerCase()
+          .includes(q);
+      });
+      if (countEl) countEl.textContent = String(cachedQuestions.length);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr class="admin-empty-row">
+            <td colspan="8">
+              <strong>No chat questions found in data/questions.xlsx yet.</strong><br/>
+              Visitors can submit queries via the floating <em>Ask Me</em> chat button on the main site.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (item) => `
+        <tr>
+          <td><span class="mono-tag">${escapeHtml(item.id || '')}</span></td>
+          <td><strong>${escapeHtml(item.name || '')}</strong></td>
+          <td>${escapeHtml(item.phone || '')}</td>
+          <td>${escapeHtml(item.topic || 'General Question')}</td>
+          <td style="min-width: 240px; max-width: 420px; white-space: normal;">${escapeHtml(item.question || '')}</td>
+          <td><span class="status-pill-sm active">${escapeHtml(item.status || 'New')}</span></td>
+          <td>${escapeHtml(item.date || '')}</td>
+          <td class="no-print">
+            <button type="button" class="btn btn-danger-ghost btn-sm admin-q-del-btn" data-qid="${escapeHtml(item.id || '')}">Remove</button>
+          </td>
+        </tr>
+      `
+        )
+        .join('');
+
+      tbody.querySelectorAll('.admin-q-del-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.qid;
+          if (!id) return;
+          try {
+            const res = await fetch(`/api/questions/${encodeURIComponent(id)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${getToken()}` }
+            });
+            if (res.ok) {
+              cachedQuestions = cachedQuestions.filter((x) => x.id !== id);
+              renderQuestionsTable();
+              showToast(`Removed question ${id} from data/questions.xlsx.`);
+            }
+          } catch {
+            showToast('Could not remove question.');
+          }
+        });
+      });
+    }
+
+    async function loadAndRenderQuestions() {
+      await fetchQuestionsFromExcel();
+      renderQuestionsTable();
     }
 
     async function fetchRecordsFromExcel() {
@@ -552,7 +696,8 @@
         helper: all.filter((r) => r.type === 'helper').length,
         trainer: all.filter((r) => r.type === 'trainer').length,
         sale: all.filter((r) => r.type === 'sale').length,
-        buy: all.filter((r) => r.type === 'buy').length
+        buy: all.filter((r) => r.type === 'buy').length,
+        vaccinator: all.filter((r) => r.type === 'vaccinator').length
       };
 
       Object.keys(counts).forEach((k) => {
@@ -695,10 +840,12 @@
         logoutBtn.classList.remove('hidden');
         updateDownloadLink();
         loadAndRenderDashboard();
+        loadAndRenderQuestions();
       } else {
         sessionStorage.removeItem(SESSION_KEY);
         sessionStorage.removeItem(TOKEN_KEY);
         cachedExcelRecords = [];
+        cachedQuestions = [];
         loginView.classList.remove('hidden');
         dashView.classList.add('hidden');
         userPill.classList.add('hidden');
@@ -773,6 +920,23 @@
     });
 
     document.getElementById('admin-export-btn').addEventListener('click', exportCsv);
+
+    document.getElementById('admin-questions-search')?.addEventListener('input', (e) => {
+      questionsSearchQuery = e.target.value;
+      renderQuestionsTable();
+    });
+
+    document.getElementById('admin-questions-refresh-btn')?.addEventListener('click', async () => {
+      await loadAndRenderQuestions();
+      showToast('Reloaded questions from data/questions.xlsx.');
+    });
+
+    document.getElementById('admin-download-questions-btn')?.addEventListener('click', (e) => {
+      if (!getToken()) {
+        e.preventDefault();
+        showToast('Please sign in first.');
+      }
+    });
 
     if (sessionStorage.getItem(SESSION_KEY) === '1' && getToken()) {
       setAuthenticated(true);

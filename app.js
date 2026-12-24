@@ -2188,12 +2188,381 @@ async function loadHorsesCatalog() {
   }
 }
 
+function initVaccinatorModal() {
+  const VACC_KEY = 'ashwa_vaccinators_v1';
+  const modal = document.getElementById('vaccinator-modal');
+  const form = document.getElementById('vaccinator-form');
+  const openBtn = document.getElementById('open-vaccinator-modal-btn');
+  const openBtn2 = document.getElementById('open-vaccinator-modal-btn-2');
+  const closeBtn = document.getElementById('close-vaccinator-modal');
+  const cancelBtn = document.getElementById('cancel-vaccinator-modal');
+  const photoInput = document.getElementById('vacc-photo-input');
+  const photoPreview = document.getElementById('vacc-photo-preview');
+  const photoStatus = document.getElementById('vacc-photo-status');
+  const docsInput = document.getElementById('vacc-docs-input');
+  const docsListEl = document.getElementById('vacc-docs-list');
+  const nameInput = document.getElementById('vacc-name');
+
+  if (!modal || !form) return;
+
+  let uploadedPhoto = '';
+  let attachedDocs = [];
+
+  const loadVaccinators = () => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(VACC_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  };
+
+  let vaccinators = loadVaccinators();
+
+  const saveVaccinators = () => {
+    try {
+      localStorage.setItem(VACC_KEY, JSON.stringify(vaccinators));
+    } catch {
+      showToast('Browser storage is full — try attaching smaller documents or photos.');
+    }
+  };
+
+  const renderDocsChips = () => {
+    if (!docsListEl) return;
+    docsListEl.innerHTML = attachedDocs
+      .map(
+        (doc, idx) => `
+      <span class="vacc-doc-chip" title="${escapeHtml(doc.name)}">
+        <span>${escapeHtml(doc.name)} (${Math.max(1, Math.round(doc.size / 1024))} KB)</span>
+        <button type="button" class="vacc-doc-remove" data-doc-idx="${idx}" aria-label="Remove ${escapeHtml(doc.name)}">×</button>
+      </span>
+    `
+      )
+      .join('');
+    docsListEl.querySelectorAll('.vacc-doc-remove').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.docIdx);
+        attachedDocs.splice(i, 1);
+        renderDocsChips();
+      });
+    });
+  };
+
+  const renderVaccinators = () => {
+    const wrap = document.getElementById('vaccinator-directory-wrap');
+    const grid = document.getElementById('vaccinator-directory-grid');
+    const countEl = document.getElementById('vaccinator-count');
+    if (!wrap || !grid) return;
+
+    if (vaccinators.length === 0) {
+      wrap.classList.add('hidden');
+      return;
+    }
+
+    const adminActive = isAdminLoggedIn();
+    wrap.classList.remove('hidden');
+    if (countEl) countEl.textContent = String(vaccinators.length);
+
+    grid.innerHTML = vaccinators
+      .map((v) => {
+        const avatarHtml = v.photo
+          ? `<img src="${safeImageSrc(v.photo)}" alt="${escapeHtml(v.name)}" />`
+          : escapeHtml(getInitials(v.name));
+        const contactHtml = adminActive
+          ? `<div class="vacc-dir-meta" style="color: var(--maroon-accent);">Admin Contact: ${escapeHtml(v.phone)}${v.email ? ` • ${escapeHtml(v.email)}` : ''}</div>`
+          : `<div class="helper-contact-locked" style="margin-top:6px;">Contact &amp; certificates visible to Admin after login</div>`;
+        const docsHtml =
+          adminActive && Array.isArray(v.docs) && v.docs.length > 0
+            ? `<div class="vacc-dir-docs">
+                ${v.docs
+                  .map(
+                    (d) =>
+                      `<a class="vacc-dir-doc-link" href="${escapeHtml(d.dataUrl)}" download="${escapeHtml(d.name)}" target="_blank" rel="noopener">📄 ${escapeHtml(d.name)}</a>`
+                  )
+                  .join('')}
+              </div>`
+            : `<span class="vacc-dir-meta" style="display:inline-block;margin-top:4px;">${(v.docs || []).length} certificate/degree document(s) uploaded</span>`;
+
+        return `
+          <article class="vacc-dir-card">
+            <div class="vacc-dir-avatar">${avatarHtml}</div>
+            <div class="vacc-dir-info">
+              <h4>${escapeHtml(v.name)}</h4>
+              <div class="vacc-dir-meta">${escapeHtml(v.role)} • ${escapeHtml(String(v.experienceYears))} yr(s) exp • ${escapeHtml(v.location)}</div>
+              <div class="vacc-dir-details">
+                <strong>Qualification:</strong> ${escapeHtml(v.degree)}${v.license ? ` • <strong>Reg:</strong> ${escapeHtml(v.license)}` : ''}
+                ${v.notes ? `<br/>${escapeHtml(v.notes)}` : ''}
+              </div>
+              ${docsHtml}
+              ${contactHtml}
+              ${
+                adminActive
+                  ? `<div style="margin-top:8px;"><button type="button" class="btn btn-outline-gold btn-xs vacc-remove-btn" data-vacc-id="${escapeHtml(v.id)}">Remove</button></div>`
+                  : ''
+              }
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
+    grid.querySelectorAll('.vacc-remove-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.vaccId;
+        vaccinators = vaccinators.filter((x) => x.id !== id);
+        saveVaccinators();
+        deleteRecordFromExcel(`vaccinator:${id}`);
+        renderVaccinators();
+        showToast('Vaccinator registration removed.');
+      });
+    });
+  };
+
+  const openModal = () => {
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  };
+  const closeModal = () => {
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  };
+
+  openBtn?.addEventListener('click', openModal);
+  openBtn2?.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+  });
+
+  nameInput?.addEventListener('input', () => {
+    if (!uploadedPhoto && photoPreview) {
+      photoPreview.textContent = getInitials(nameInput.value || 'V');
+    }
+  });
+
+  photoInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      uploadedPhoto = await resizeImageToDataUrl(file, 480, 0.8);
+      if (photoPreview) {
+        photoPreview.innerHTML = `<img src="${safeImageSrc(uploadedPhoto)}" alt="Vaccinator preview" />`;
+      }
+      if (photoStatus) photoStatus.textContent = file.name;
+    } catch {
+      showToast('Could not read that photo. Please try a JPG, PNG, or WebP.');
+    }
+  });
+
+  docsInput?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      if (file.size > 2 * 1024 * 1024) {
+        showToast(`"${file.name}" exceeds 2 MB — please upload a smaller file.`);
+        continue;
+      }
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        attachedDocs.push({ name: file.name, type: file.type, size: file.size, dataUrl });
+      } catch {
+        showToast(`Could not read "${file.name}".`);
+      }
+    }
+    docsInput.value = '';
+    renderDocsChips();
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('vacc-name').value.trim();
+    const role = document.getElementById('vacc-role').value;
+    const experienceYears = parseInt(document.getElementById('vacc-experience').value, 10) || 0;
+    const phone = document.getElementById('vacc-phone').value.trim();
+    const email = document.getElementById('vacc-email').value.trim();
+    const location = document.getElementById('vacc-location').value.trim();
+    const degree = document.getElementById('vacc-degree').value.trim();
+    const license = document.getElementById('vacc-license').value.trim();
+    const notes = document.getElementById('vacc-notes').value.trim();
+
+    if (!name || !phone || !location || !degree) {
+      showToast('Please fill all required fields.');
+      return;
+    }
+
+    const entry = {
+      id: 'vacc-' + Date.now(),
+      name,
+      role,
+      experienceYears,
+      phone,
+      email,
+      location,
+      degree,
+      license,
+      notes,
+      photo: uploadedPhoto,
+      docs: attachedDocs.slice(),
+      createdAt: new Date().toISOString()
+    };
+
+    vaccinators.unshift(entry);
+    saveVaccinators();
+
+    // Save registration summary to data/records.xlsx via server API
+    saveRecordToExcel({
+      uid: `vaccinator:${entry.id}`,
+      type: 'vaccinator',
+      typeLabel: 'Vaccinator',
+      name: entry.name,
+      subtitle: `${entry.experienceYears} yr(s) exp • ${entry.degree}`,
+      category: entry.role,
+      categorySub: entry.license ? `Reg: ${entry.license}` : 'Qualification submitted',
+      price: `${entry.docs.length} doc(s)`,
+      contact: entry.phone,
+      contactSub: [entry.location, entry.email].filter(Boolean).join(' • '),
+      details: [
+        `Degree: ${entry.degree}`,
+        entry.license ? `License: ${entry.license}` : '',
+        entry.docs.length ? `Documents: ${entry.docs.map((d) => d.name).join(', ')}` : 'No documents attached',
+        entry.notes
+      ].filter(Boolean).join(' • '),
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      ref: entry.id
+    });
+
+    form.reset();
+    uploadedPhoto = '';
+    attachedDocs = [];
+    if (photoPreview) photoPreview.textContent = 'V';
+    if (photoStatus) photoStatus.textContent = 'Optional portrait';
+    renderDocsChips();
+    renderVaccinators();
+    closeModal();
+    showToast(`Vaccinator "${name}" registered — details synced to Admin Portal.`);
+    document.getElementById('vaccinator-directory-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  renderVaccinators();
+}
+
+function initAskMeChat() {
+  const QUESTIONS_KEY = 'ashwa_questions_v1';
+  const fab = document.getElementById('ask-me-fab');
+  const panel = document.getElementById('ask-me-panel');
+  const closeBtn = document.getElementById('ask-me-close');
+  const form = document.getElementById('ask-me-form');
+  const messagesEl = document.getElementById('ask-me-messages');
+  if (!fab || !panel || !form || !messagesEl) return;
+
+  const setOpen = (isOpen) => {
+    panel.classList.toggle('hidden', !isOpen);
+    fab.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) {
+      document.getElementById('ask-name')?.focus();
+    }
+  };
+
+  fab.addEventListener('click', () => {
+    setOpen(panel.classList.contains('hidden'));
+  });
+  closeBtn?.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.classList.contains('hidden')) setOpen(false);
+  });
+
+  const appendBubble = (role, metaText, bodyText) => {
+    const div = document.createElement('div');
+    div.className = `ask-msg ${role === 'user' ? 'ask-msg-user' : 'ask-msg-bot'}`;
+    if (metaText) {
+      const meta = document.createElement('span');
+      meta.className = 'ask-msg-meta';
+      meta.textContent = metaText;
+      div.appendChild(meta);
+    }
+    const p = document.createElement('span');
+    p.textContent = bodyText;
+    div.appendChild(p);
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('ask-name').value.trim();
+    const phone = document.getElementById('ask-phone').value.trim();
+    const topic = document.getElementById('ask-topic').value;
+    const question = document.getElementById('ask-question').value.trim();
+    if (!name || !phone || !question) {
+      showToast('Please enter your name, phone, and question.');
+      return;
+    }
+
+    const id = 'Q-' + Math.floor(10000 + Math.random() * 90000);
+    const entry = {
+      id,
+      name,
+      phone,
+      topic,
+      question,
+      status: 'New',
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    };
+
+    appendBubble('user', `${name} • ${topic}`, question);
+
+    // Backup locally
+    try {
+      const list = JSON.parse(localStorage.getItem(QUESTIONS_KEY) || '[]');
+      const next = Array.isArray(list) ? [entry, ...list] : [entry];
+      localStorage.setItem(QUESTIONS_KEY, JSON.stringify(next));
+    } catch {}
+
+    // Persist directly to data/questions.xlsx via server API
+    let savedToExcel = false;
+    try {
+      const res = await fetch('/api/questions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+      });
+      if (res.ok) savedToExcel = true;
+    } catch {}
+
+    appendBubble(
+      'bot',
+      `ASHWA • Ref ${id}`,
+      savedToExcel
+        ? `Thank you, ${name}! Your question has been saved to our Excel inbox for Admin review. For urgent help, WhatsApp (+91) 81188 74220.`
+        : `Thank you, ${name}! Your question (${id}) was saved locally. On static hosting, please also message WhatsApp (+91) 81188 74220 for a fast reply.`
+    );
+
+    form.reset();
+    setOpen(false);
+    showToast(
+      savedToExcel
+        ? `Thank you, ${name}! Question (${id}) sent successfully.`
+        : `Thank you, ${name}! Question (${id}) saved successfully.`
+    );
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   renderRoster();
   initMatchmakerUI();
   initSaleForm();
   initHelperSection();
   initHorseStore();
+  initVaccinatorModal();
+  initAskMeChat();
   loadHorsesCatalog();
   renderProtocolStep(1);
   updateShortlistBadge();
