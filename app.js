@@ -15,6 +15,31 @@ let currentGalleryIndex = 0;
 
 const USER_HORSES_STORAGE_KEY = 'ashwa_user_sale_horses_v1';
 
+async function saveRecordToExcel(record) {
+  try {
+    await fetch('/api/records', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(record)
+    });
+  } catch {
+    // Offline/file:// mode: localStorage still retains the record
+  }
+}
+
+async function deleteRecordFromExcel(uid) {
+  try {
+    const token = sessionStorage.getItem('ashwa_admin_token_v1') || '';
+    if (!token) return;
+    await fetch(`/api/records/${encodeURIComponent(uid)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    });
+  } catch {
+    // Ignore when offline
+  }
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -58,15 +83,6 @@ function getAllHorses() {
 
 function matchesCategory(horse, filter) {
   if (!filter || filter === 'all') return true;
-  if (filter === 'filly') {
-    return horse.category === 'filly' || (horse.category === 'foal' && /filly/i.test(horse.genderLabel || ''));
-  }
-  if (filter === 'colt') {
-    return horse.category === 'colt' || (horse.category === 'foal' && /colt/i.test(horse.genderLabel || ''));
-  }
-  if (filter === 'foal') {
-    return horse.category === 'foal' || horse.category === 'colt' || horse.category === 'filly';
-  }
   return horse.category === filter;
 }
 
@@ -77,9 +93,7 @@ function updateCategoryCounts() {
     stallion: 'Stallions',
     mare: 'Mares',
     filly: 'Fillies',
-    colt: 'Colts',
-    foal: 'Foals',
-    gelding: 'Geldings'
+    colt: 'Colts'
   };
   document.querySelectorAll('.filter-pill').forEach((pill) => {
     const key = pill.dataset.filter;
@@ -425,14 +439,14 @@ const HORSES_DB = [
   {
     id: 'tara',
     name: 'Rajveer of Ashwa',
-    genderLabel: 'Foal (Colt)',
+    genderLabel: 'Colt',
     breeder: 'ASHWA Stud',
     sanskritTitle: 'राजवीर • 2026 Futurity Colt Prospect',
-    category: 'foal',
-    statusLabel: '2026 Foal',
+    category: 'colt',
+    statusLabel: '2026 Colt',
     breed: 'Warmblood',
     breedFull: 'Anglo-Marwari / Warmblood Sport Prospect (2026 Colt)',
-    regNo: 'ASH-FOAL-2026-01',
+    regNo: 'ASH-COLT-2026-01',
     coat: 'Mahogany Bay Colt',
     coatKey: 'bay',
     heightHh: 16.3,
@@ -475,50 +489,10 @@ const HORSES_DB = [
       ]
     },
     achievements: [
-      'Awarded Gold Premium Foal Ribbon (9.7 Movement) at 2026 Spring Inspection',
+      'Awarded Gold Premium Ribbon (9.7 Movement) at 2026 Spring Inspection',
       'Halter-trained, daily farrier handling, and raised on limestone mineral pastures',
       'Available for private reservation with full veterinary pre-purchase dossier'
     ]
-  }
-];
-
-// Top News articles (matches reference screenshot 5)
-const NEWS_DB = [
-  {
-    day: '18',
-    month: 'Nov',
-    dateFull: '18 Nov, 2026',
-    image: 'assets/images/marwari-rudra.jpg',
-    title: 'Maharaja Rudra VII Crowned Supreme Champion Stallion for Third Consecutive Year',
-    excerpt:
-      'At the All-India Indigenous Horse Show in Jodhpur, ASHWA Stud’s flagship black Marwari stallion captured unanimous gold honors for type, movement, and regal presence.'
-  },
-  {
-    day: '07',
-    month: 'Nov',
-    dateFull: '07 Nov, 2026',
-    image: 'assets/images/marwari-black-hero.jpg',
-    title: 'Al-Surya Ashwa Receives 20/20 Head & Type Distinction at International Showcase',
-    excerpt:
-      'Our Straight Egyptian grey stallion drew acclaim from international judges, opening cryo-frozen semen export reservations to breeders across 38 countries.'
-  },
-  {
-    day: '24',
-    month: 'Oct',
-    dateFull: '24 Oct, 2026',
-    image: 'assets/images/mare-tara-foal.jpg',
-    title: '2026 Gold Premium Foal Crop Unveiled at the Aravalli Sanctuary Inspection',
-    excerpt:
-      'Led by colt prospect Rajveer of Ashwa (Agni von Ashwa × Tara Devi), this season’s foal inspection achieved our highest-ever average conformation grade of 9.5.'
-  },
-  {
-    day: '12',
-    month: 'Oct',
-    dateFull: '12 Oct, 2026',
-    image: 'assets/images/estate-sanctuary.jpg',
-    title: 'ASHWA ISO-7 Reproductive Wing Expands Surrogate Herd & Global Cryo-Vault',
-    excerpt:
-      'New cold-spa recovery bays and 15 additional recipient mares join our Jodhpur estate ahead of the 2026–2027 international breeding and embryo transfer season.'
   }
 ];
 
@@ -753,6 +727,7 @@ window.deleteUserHorse = function (horseId) {
   userSaleHorses = userSaleHorses.filter((h) => h.id !== horseId);
   shortlistedIds.delete(horseId);
   saveUserHorses();
+  deleteRecordFromExcel(`horse:${horseId}`);
   updateShortlistBadge();
   document.getElementById('horse-modal')?.classList.add('hidden');
   renderRoster();
@@ -772,52 +747,6 @@ window.resetRosterFilters = function () {
     btn.classList.toggle('active', btn.dataset.filter === 'all');
   });
   renderRoster();
-};
-
-// ============================================================================
-// TOP NEWS SECTION (matches reference screenshot 5)
-// ============================================================================
-function renderNews() {
-  const grid = document.getElementById('news-grid');
-  if (!grid) return;
-
-  grid.innerHTML = NEWS_DB.map(
-    (item, idx) => `
-    <article class="news-card">
-      <div class="news-card-media">
-        <img src="${item.image}" alt="${item.title}" loading="lazy" />
-        <div class="news-date-badge">
-          <span class="news-date-day">${item.day}</span>
-          <span class="news-date-month">${item.month}</span>
-        </div>
-      </div>
-      <div class="news-card-box">
-        <h3 class="news-card-title">${item.title}</h3>
-        <p class="news-card-excerpt">${item.excerpt}</p>
-        <div class="news-card-meta">
-          <span class="news-meta-item">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            ${item.dateFull}
-          </span>
-          <span style="color: var(--gold-border);">|</span>
-          <button type="button" class="news-share-btn" onclick="window.shareNews(${idx})">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            Share Post
-          </button>
-        </div>
-      </div>
-    </article>
-  `
-  ).join('');
-}
-
-window.shareNews = function (index) {
-  const item = NEWS_DB[index];
-  if (!item) return;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(`${item.title} — ASHWA Stud`).catch(() => {});
-  }
-  showToast('Article link copied to clipboard.');
 };
 
 // ============================================================================
@@ -1450,8 +1379,8 @@ function applySaleBuyModeUI(mode) {
   if (infoHeading) infoHeading.textContent = isBuy ? 'Post What Horse You Want to Buy' : 'Publish Your Horse for Sale';
   if (infoDesc) {
     infoDesc.innerHTML = isBuy
-      ? 'Looking for a Royal Marwari stallion, broodmare, filly, colt, or foal? Choose <strong>Buy</strong> to share your budget and preferred traits so owners can contact you.'
-      : 'Offering a Royal Marwari stallion, foundation broodmare, filly, colt, or foal? Choose <strong>Sale</strong> to add your horse detail and asking price so buyers can view and call you directly.';
+      ? 'Looking for a Royal Marwari stallion, broodmare, filly, or colt? Choose <strong>Buy</strong> to share your budget and preferred traits so owners can contact you.'
+      : 'Offering a Royal Marwari stallion, foundation broodmare, filly, or colt? Choose <strong>Sale</strong> to add your horse detail and asking price so buyers can view and call you directly.';
   }
 
   renderSaleBuyResults();
@@ -1483,9 +1412,7 @@ function initSaleForm() {
     stallion: 'assets/images/marwari-rudra.jpg',
     mare: 'assets/images/marwari-indira.jpg',
     filly: 'assets/images/marwari-indira.jpg',
-    colt: 'assets/images/mare-tara-foal.jpg',
-    foal: 'assets/images/mare-tara-foal.jpg',
-    gelding: 'assets/images/marwari-black-fullbody.jpg'
+    colt: 'assets/images/mare-tara-foal.jpg'
   };
 
   categorySelect?.addEventListener('change', () => {
@@ -1544,17 +1471,13 @@ function initSaleForm() {
       stallion: 'Stallion',
       mare: 'Mare',
       filly: 'Filly',
-      colt: 'Colt',
-      foal: 'Foal',
-      gelding: 'Gelding'
+      colt: 'Colt'
     };
     const categoryPluralMap = {
       stallion: 'Stallions',
       mare: 'Mares',
       filly: 'Fillies',
-      colt: 'Colts',
-      foal: 'Foals',
-      gelding: 'Geldings'
+      colt: 'Colts'
     };
     const chosenImg = uploadedPhotoDataUrl || presetSelect?.value || DEFAULT_PHOTO_BY_CATEGORY[category] || 'assets/images/marwari-rudra.jpg';
     const id = (isBuy ? 'buy-' : 'sale-') + Date.now();
@@ -1619,6 +1542,23 @@ function initSaleForm() {
 
     userSaleHorses.unshift(newHorse);
     saveUserHorses();
+
+    // Persist to data/records.xlsx via server API
+    saveRecordToExcel({
+      uid: `horse:${newHorse.id}`,
+      type: isBuy ? 'buy' : 'sale',
+      typeLabel: isBuy ? 'Buy Horse' : 'Sale Horse',
+      name: newHorse.name,
+      subtitle: `(${newHorse.lineageShort})`,
+      category: `${newHorse.breed} • ${newHorse.genderLabel}`,
+      categorySub: `${newHorse.coat} • ${newHorse.heightHh} hh`,
+      price: formatPrice(newHorse.studFeeInr),
+      contact: newHorse.sellerPhone,
+      contactSub: newHorse.sellerName,
+      details: [newHorse.location, newHorse.summary].filter(Boolean).join(' • '),
+      date: `Foaled ${newHorse.birthYear}`,
+      ref: newHorse.regNo
+    });
 
     // Reset form fields while keeping chosen radio mode active
     form.reset();
@@ -1853,6 +1793,7 @@ window.deleteHelper = function (helperId) {
   if (!target) return;
   helpersList = helpersList.filter((h) => h.id !== helperId);
   saveHelpers();
+  deleteRecordFromExcel(`helper:${helperId}`);
   renderHelpers();
   showToast(`Removed helper "${target.name}".`);
 };
@@ -1957,6 +1898,28 @@ function initHelperSection() {
     helpersList.unshift(newHelper);
     saveHelpers();
 
+    // Persist Helper / Trainer to data/records.xlsx via server API
+    const isTrainer = /trainer|rider/i.test(newHelper.role || '');
+    saveRecordToExcel({
+      uid: `helper:${newHelper.id}`,
+      type: isTrainer ? 'trainer' : 'helper',
+      typeLabel: isTrainer ? 'Trainer' : 'Helper',
+      name: newHelper.name,
+      subtitle: `${newHelper.gender} • ${newHelper.experienceYears} yr(s) exp`,
+      category: newHelper.role,
+      categorySub: newHelper.availability,
+      price: newHelper.salaryInr ? `${formatPrice(newHelper.salaryInr)}/mo` : 'Rate on call',
+      contact: newHelper.phone,
+      contactSub: newHelper.location || 'India',
+      details: [
+        newHelper.breeds ? `Breeds: ${newHelper.breeds}` : '',
+        newHelper.skills.join(', '),
+        newHelper.bio
+      ].filter(Boolean).join(' • '),
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      ref: newHelper.id
+    });
+
     form.reset();
     uploadedPhoto = '';
     if (previewBox) previewBox.textContent = 'A';
@@ -1976,14 +1939,156 @@ function initHelperSection() {
 }
 
 // ============================================================================
+// HORSE STORE (Live reader for store/store.xlsx + store/images/)
+// ============================================================================
+let storeItems = [];
+let activeStoreCategory = 'all';
+let storeSearchQuery = '';
+
+function renderStoreFilters() {
+  const wrap = document.getElementById('store-filter-pills');
+  if (!wrap) return;
+  const categories = [...new Set(storeItems.map((it) => it.category).filter(Boolean))];
+  const buttons = [
+    { key: 'all', label: `All Items (${storeItems.length})` },
+    ...categories.map((cat) => ({
+      key: cat,
+      label: `${cat} (${storeItems.filter((it) => it.category === cat).length})`
+    }))
+  ];
+  wrap.innerHTML = buttons
+    .map(
+      (b) =>
+        `<button type="button" class="filter-pill store-filter-pill ${activeStoreCategory === b.key ? 'active' : ''}" data-store-filter="${escapeHtml(b.key)}">${escapeHtml(b.label)}</button>`
+    )
+    .join('');
+
+  wrap.querySelectorAll('.store-filter-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeStoreCategory = btn.dataset.storeFilter || 'all';
+      renderStoreFilters();
+      renderStoreItems();
+    });
+  });
+}
+
+function renderStoreItems() {
+  const grid = document.getElementById('store-grid');
+  if (!grid) return;
+
+  const q = storeSearchQuery.trim().toLowerCase();
+  const filtered = storeItems.filter((item) => {
+    const matchCat = activeStoreCategory === 'all' || item.category === activeStoreCategory;
+    const matchQ =
+      !q ||
+      (item.name || '').toLowerCase().includes(q) ||
+      (item.category || '').toLowerCase().includes(q) ||
+      (item.description || '').toLowerCase().includes(q) ||
+      (item.id || '').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 38px 20px; background: #FFFFFF; border: 1.5px solid var(--gold-border); border-radius: 10px;">
+        <h3 style="font-family: var(--font-serif); font-size: 1.6rem; color: var(--espresso-dark); margin-bottom: 6px;">No Store Items Found</h3>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Add products in <code>store/store.xlsx</code> and matching photos in <code>store/images/</code>, then click <strong>Refresh from Excel</strong>.</p>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((item) => {
+      const safeName = escapeHtml(item.name);
+      const safeCat = escapeHtml(item.category);
+      const safeStock = escapeHtml(item.stock || 'In Stock');
+      const safeDesc = escapeHtml(item.description || 'Quality equestrian product available via ASHWA Horse Store.');
+      const safeId = escapeHtml(item.id);
+      const safeImgName = escapeHtml(item.image || 'add image in store/images');
+      const stockClass = /out/i.test(item.stock || '')
+        ? 'sale-badge'
+        : /low/i.test(item.stock || '')
+        ? ''
+        : 'buy-badge';
+      const waMsg = encodeURIComponent(`Hello ASHWA, I would like to order: ${item.name} (${item.id}) - ${formatPrice(item.price)}`);
+      const mediaHtml =
+        item.hasImage && item.imageUrl && item.imageUrl.startsWith('/store/images/')
+          ? `<img src="${escapeHtml(item.imageUrl)}" alt="${safeName}" loading="lazy" />`
+          : `<div class="store-img-placeholder">
+               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+               <strong>Add Photo</strong>
+               <span>store/images/${safeImgName}</span>
+             </div>`;
+
+      return `
+        <article class="store-card" data-store-id="${safeId}">
+          <div class="store-card-media">
+            ${mediaHtml}
+            <div class="card-badges-top">
+              <span class="status-badge">${safeCat}</span>
+              <span class="status-badge ${stockClass}">${safeStock}</span>
+            </div>
+          </div>
+          <div class="store-card-body">
+            <span class="store-card-id">${safeId}</span>
+            <h3 class="store-card-title">${safeName}</h3>
+            <p class="store-card-desc">${safeDesc}</p>
+            <div class="store-card-footer">
+              <span class="store-price">${formatPrice(item.price)}</span>
+              <a href="https://wa.me/918118874220?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-xs">Order on WhatsApp</a>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+async function loadHorseStore(notify = false) {
+  const statusEl = document.getElementById('store-status-line');
+  try {
+    const res = await fetch('/api/store', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    storeItems = Array.isArray(data.items) ? data.items : [];
+    if (statusEl) {
+      statusEl.textContent = `Loaded ${storeItems.length} item(s) live from ${data.source || 'store/store.xlsx'} • Images folder: ${data.imagesDir || 'store/images/'}`;
+    }
+    if (activeStoreCategory !== 'all' && !storeItems.some((i) => i.category === activeStoreCategory)) {
+      activeStoreCategory = 'all';
+    }
+    renderStoreFilters();
+    renderStoreItems();
+    if (notify) showToast(`Reloaded ${storeItems.length} items from store/store.xlsx.`);
+  } catch {
+    if (statusEl) {
+      statusEl.textContent = 'Start the local server (http://localhost:8080/) to read products live from store/store.xlsx.';
+    }
+    renderStoreItems();
+  }
+}
+
+function initHorseStore() {
+  loadHorseStore(false);
+  document.getElementById('store-search')?.addEventListener('input', (e) => {
+    storeSearchQuery = e.target.value;
+    renderStoreItems();
+  });
+  document.getElementById('store-refresh-btn')?.addEventListener('click', () => {
+    loadHorseStore(true);
+  });
+}
+
+// ============================================================================
 // INITIALIZATION & EVENT LISTENERS
 // ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
   renderRoster();
-  renderNews();
   initMatchmakerUI();
   initSaleForm();
   initHelperSection();
+  initHorseStore();
   renderProtocolStep(1);
   updateShortlistBadge();
 
@@ -2019,10 +2124,69 @@ document.addEventListener('DOMContentLoaded', () => {
     mobileHorsesToggle.setAttribute('aria-expanded', String(!isHidden));
   });
 
-  // Top nav & mobile submenu filter shortcuts (All Horses, Stallions, Mares, Filly, Colt, Foals, Geldings)
+  // Support dropdown toggle (Veterinarian / Vaccinator, Nutrition / Supplements)
+  const supportDropdown = document.getElementById('support-nav-dropdown');
+  const supportTrigger = document.getElementById('support-nav-trigger');
+  const mobileSupportToggle = document.getElementById('mobile-support-toggle');
+  const mobileSupportSubmenu = document.getElementById('mobile-support-submenu');
+
+  function closeSupportDropdown() {
+    supportDropdown?.classList.remove('open');
+    supportTrigger?.setAttribute('aria-expanded', 'false');
+  }
+
+  supportTrigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = supportDropdown?.classList.toggle('open');
+    supportTrigger.setAttribute('aria-expanded', String(Boolean(isOpen)));
+    closeHorsesDropdown();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (supportDropdown && !supportDropdown.contains(e.target)) {
+      closeSupportDropdown();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSupportDropdown();
+  });
+
+  mobileSupportToggle?.addEventListener('click', () => {
+    const isHidden = mobileSupportSubmenu?.classList.toggle('hidden');
+    mobileSupportToggle.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  // Active gold pill state on desktop icon navigation bar
+  const setActiveNavEl = (targetEl) => {
+    document.querySelectorAll('.main-nav .nav-link').forEach((el) => {
+      el.classList.toggle('active', el === targetEl);
+    });
+  };
+  document.querySelectorAll('.main-nav > a.nav-link').forEach((link) => {
+    link.addEventListener('click', () => setActiveNavEl(link));
+  });
+
+  document.querySelectorAll('[data-support-target]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const targetKey = link.dataset.supportTarget;
+      setActiveNavEl(document.getElementById('support-nav-trigger'));
+      closeSupportDropdown();
+      mobileSupportSubmenu?.classList.add('hidden');
+      mobileSupportToggle?.setAttribute('aria-expanded', 'false');
+      document.getElementById('mobile-nav-drawer')?.classList.remove('open');
+
+      document.querySelectorAll('[data-support-card]').forEach((card) => {
+        card.classList.toggle('highlighted', card.dataset.supportCard === targetKey);
+      });
+    });
+  });
+
+  // Top nav & mobile submenu filter shortcuts (All Horses, Stallions, Mares, Filly, Colt)
   document.querySelectorAll('[data-nav-filter]').forEach((link) => {
     link.addEventListener('click', () => {
       const targetFilter = link.dataset.navFilter;
+      setActiveNavEl(document.getElementById('horses-nav-trigger'));
       activeCategoryFilter = targetFilter;
       document.querySelectorAll('.filter-pill').forEach((p) => {
         p.classList.toggle('active', p.dataset.filter === targetFilter);
@@ -2283,6 +2447,23 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       // Ignore storage quota errors in confirmation flow
     }
+
+    // Persist Enquiry to data/records.xlsx via server API
+    saveRecordToExcel({
+      uid: `enquiry:${dossierId}`,
+      type: 'enquiry',
+      typeLabel: 'Enquiry',
+      name: patronName,
+      subtitle: studFarm,
+      category: inquiryType,
+      categorySub: horse,
+      price: '—',
+      contact: phone,
+      contactSub: email,
+      details: [protocol, notes].filter(Boolean).join(' • ') || '—',
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      ref: dossierId
+    });
 
     const modal = document.getElementById('dossier-modal');
     const body = document.getElementById('dossier-modal-body');

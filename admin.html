@@ -334,7 +334,7 @@
             </form>
 
             <p class="admin-demo-note">
-              Local static preview portal — records are read from this browser's <code>localStorage</code>. For live multi-user production hosting, move login checks and storage to a secure backend server.
+              Authenticated via the local Node server — all table records are read directly from <code>data/records.xlsx</code>. For live multi-user production hosting, deploy behind HTTPS with a database and hashed passwords.
             </p>
           </div>
         </section>
@@ -398,7 +398,9 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
                 <input type="text" id="admin-search" placeholder="Filter by name, helper, trainer, breed..." aria-label="Filter table records" />
               </div>
+              <span id="admin-source-badge" class="status-pill-sm active">Source: data/records.xlsx</span>
               <button type="button" id="admin-refresh-btn" class="btn btn-outline-gold btn-sm">Refresh</button>
+              <a id="admin-download-xlsx-btn" href="#" class="btn btn-outline-gold btn-sm">Download Excel (.xlsx)</a>
               <button type="button" id="admin-export-btn" class="btn btn-outline-gold btn-sm">Export CSV</button>
               <button type="button" onclick="window.print()" class="btn btn-gold btn-sm">Print</button>
             </div>
@@ -440,15 +442,15 @@
 
   <script>
     const SESSION_KEY = 'ashwa_admin_auth_v1';
+    const TOKEN_KEY = 'ashwa_admin_token_v1';
     const ENQUIRY_KEY = 'ashwa_enquiries_v1';
     const HELPER_KEY = 'ashwa_helpers_v1';
     const SALE_BUY_KEY = 'ashwa_user_sale_horses_v1';
 
-    const ADMIN_USER = 'adminshailu';
-    const ADMIN_PASS = 'shailu@123';
-
     let activeTypeFilter = 'all';
     let searchQuery = '';
+    let cachedExcelRecords = [];
+    let currentSourceLabel = 'data/records.xlsx';
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -469,101 +471,65 @@
       }
     }
 
-    function formatInr(amount) {
-      const n = Number(amount);
-      if (!n || Number.isNaN(n)) return '—';
-      return '₹' + Math.round(n).toLocaleString('en-IN');
-    }
-
-    function formatDate(iso) {
-      if (!iso) return '—';
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return String(iso);
-      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-    }
-
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__admToast);
-      window.__admToast = setTimeout(() => el.classList.add('hidden'), 2600);
+      window.__admToast = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    function isTrainerRecord(helper) {
-      const role = String(helper.role || '').toLowerCase();
-      return role.includes('trainer') || role.includes('rider');
+    function getToken() {
+      try {
+        return sessionStorage.getItem(TOKEN_KEY) || '';
+      } catch {
+        return '';
+      }
     }
 
-    function collectRecords() {
-      const records = [];
+    function updateDownloadLink() {
+      const dl = document.getElementById('admin-download-xlsx-btn');
+      const token = getToken();
+      if (dl) {
+        dl.href = token ? `/api/records/download?token=${encodeURIComponent(token)}` : '#';
+      }
+    }
 
-      // 1. Contact Us Enquiries
-      safeJsonArray(ENQUIRY_KEY).forEach((e) => {
-        records.push({
-          uid: `enquiry:${e.id}`,
-          sourceKey: ENQUIRY_KEY,
-          recordId: e.id,
-          type: 'enquiry',
-          typeLabel: 'Enquiry',
-          name: e.patronName || 'Patron',
-          subtitle: e.studFarm || '',
-          category: e.inquiryType || 'Stud Enquiry',
-          categorySub: e.horse || '',
-          price: '—',
-          contact: e.phone || '',
-          contactSub: e.email || '',
-          details: [e.protocol, e.notes].filter(Boolean).join(' • ') || '—',
-          date: formatDate(e.createdAt),
-          ref: e.id || ''
+    async function fetchRecordsFromExcel() {
+      const token = getToken();
+      const sourceBadge = document.getElementById('admin-source-badge');
+
+      try {
+        const res = await fetch('/api/records', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store'
         });
-      });
 
-      // 2. Helpers & Trainers
-      safeJsonArray(HELPER_KEY).forEach((h) => {
-        const trainer = isTrainerRecord(h);
-        records.push({
-          uid: `helper:${h.id}`,
-          sourceKey: HELPER_KEY,
-          recordId: h.id,
-          type: trainer ? 'trainer' : 'helper',
-          typeLabel: trainer ? 'Trainer' : 'Helper',
-          name: h.name || 'Unnamed',
-          subtitle: `${h.gender || ''} • ${h.experienceYears ?? 0} yr(s) exp`.replace(/^ • /, ''),
-          category: h.role || (trainer ? 'Trainer' : 'Helper'),
-          categorySub: h.availability || '',
-          price: h.salaryInr ? `${formatInr(h.salaryInr)}/mo` : 'Rate on call',
-          contact: h.phone || '',
-          contactSub: h.location || '',
-          details: [h.breeds ? `Breeds: ${h.breeds}` : '', Array.isArray(h.skills) ? h.skills.join(', ') : '', h.bio].filter(Boolean).join(' • ') || '—',
-          date: h.isSample ? 'Sample' : 'Saved',
-          ref: h.id || ''
-        });
-      });
+        if (res.status === 401) {
+          setAuthenticated(false);
+          showToast('Session expired — please sign in again.');
+          return [];
+        }
 
-      // 3. Sale / Buy Horse Listings
-      safeJsonArray(SALE_BUY_KEY).forEach((s) => {
-        const isBuy = s.listingType === 'buy';
-        records.push({
-          uid: `horse:${s.id}`,
-          sourceKey: SALE_BUY_KEY,
-          recordId: s.id,
-          type: isBuy ? 'buy' : 'sale',
-          typeLabel: isBuy ? 'Buy Horse' : 'Sale Horse',
-          name: s.name || 'Unnamed Horse',
-          subtitle: s.lineageShort ? `(${s.lineageShort})` : '',
-          category: `${s.breed || ''} • ${s.genderLabel || s.category || ''}`.replace(/^ • /, ''),
-          categorySub: `${s.coat || ''}${s.heightHh ? ` • ${s.heightHh} hh` : ''}`,
-          price: formatInr(s.studFeeInr),
-          contact: s.sellerPhone || '',
-          contactSub: s.sellerName || '',
-          details: [s.location, s.summary].filter(Boolean).join(' • ') || '—',
-          date: s.birthYear ? `Foaled ${s.birthYear}` : 'Saved',
-          ref: s.regNo || s.id || ''
-        });
-      });
-
-      return records;
+        if (!res.ok) throw new Error('Server returned ' + res.status);
+        const data = await res.json();
+        cachedExcelRecords = Array.isArray(data.records) ? data.records : [];
+        currentSourceLabel = data.source || 'data/records.xlsx';
+        if (sourceBadge) {
+          sourceBadge.textContent = `Source: ${currentSourceLabel}`;
+          sourceBadge.className = 'status-pill-sm active';
+        }
+        return cachedExcelRecords;
+      } catch (err) {
+        cachedExcelRecords = [];
+        currentSourceLabel = 'Excel server unreachable';
+        if (sourceBadge) {
+          sourceBadge.textContent = 'Excel API offline — start local server';
+          sourceBadge.className = 'status-pill-sm paused';
+        }
+        showToast('Could not read data/records.xlsx — ensure local server is running.');
+        return [];
+      }
     }
 
     function getFilteredRecords(allRecords) {
@@ -578,8 +544,8 @@
       });
     }
 
-    function renderDashboard() {
-      const all = collectRecords();
+    function renderTableFromCache() {
+      const all = cachedExcelRecords;
       const counts = {
         all: all.length,
         enquiry: all.filter((r) => r.type === 'enquiry').length,
@@ -605,8 +571,8 @@
         tbody.innerHTML = `
           <tr class="admin-empty-row">
             <td colspan="8">
-              <strong>No matching records found.</strong><br/>
-              Submit an Enquiry, Helper / Trainer, or Sale / Buy listing on the main site to see it appear here.
+              <strong>No matching records found in ${escapeHtml(currentSourceLabel)}.</strong><br/>
+              Submit an Enquiry, Helper / Trainer, or Buy &amp; Sell listing on the main site to save it to Excel.
             </td>
           </tr>
         `;
@@ -615,12 +581,12 @@
 
       tbody.innerHTML = filtered
         .map((r) => {
-          const badgeClass = `type-${r.type}`;
-          const safeSrc = escapeHtml(r.sourceKey);
-          const safeId = escapeHtml(r.recordId);
+          const safeType = ['enquiry', 'helper', 'trainer', 'sale', 'buy'].includes(r.type) ? r.type : 'enquiry';
+          const badgeClass = `type-${safeType}`;
+          const safeUid = escapeHtml(r.uid || '');
           return `
             <tr>
-              <td><span class="type-badge ${badgeClass}">${escapeHtml(r.typeLabel)}</span></td>
+              <td><span class="type-badge ${badgeClass}">${escapeHtml(r.typeLabel || safeType)}</span></td>
               <td>
                 <span class="admin-cell-title">${escapeHtml(r.name)}</span>
                 ${r.subtitle ? `<span class="admin-cell-sub">${escapeHtml(r.subtitle)}</span>` : ''}
@@ -640,7 +606,7 @@
                 ${r.ref ? `<span class="admin-cell-sub" style="font-family:var(--font-mono);font-size:0.68rem;">${escapeHtml(r.ref)}</span>` : ''}
               </td>
               <td class="no-print">
-                <button type="button" class="btn btn-danger-ghost btn-xs" onclick="window.deleteAdminRecord('${safeSrc}','${safeId}')">Delete</button>
+                <button type="button" class="btn btn-danger-ghost btn-xs" onclick="window.deleteAdminRecord('${safeUid}')">Delete</button>
               </td>
             </tr>
           `;
@@ -648,12 +614,37 @@
         .join('');
     }
 
-    window.deleteAdminRecord = function (sourceKey, recordId) {
-      const list = safeJsonArray(sourceKey);
-      const next = list.filter((item) => String(item.id) !== String(recordId));
-      localStorage.setItem(sourceKey, JSON.stringify(next));
-      renderDashboard();
-      showToast('Record deleted.');
+    async function loadAndRenderDashboard() {
+      await fetchRecordsFromExcel();
+      renderTableFromCache();
+    }
+
+    function syncLocalStorageDelete(uid) {
+      const sep = uid.indexOf(':');
+      if (sep === -1) return;
+      const prefix = uid.slice(0, sep);
+      const recordId = uid.slice(sep + 1);
+      const map = { enquiry: ENQUIRY_KEY, helper: HELPER_KEY, horse: SALE_BUY_KEY };
+      const key = map[prefix];
+      if (!key) return;
+      const list = safeJsonArray(key);
+      localStorage.setItem(key, JSON.stringify(list.filter((item) => String(item.id) !== String(recordId))));
+    }
+
+    window.deleteAdminRecord = async function (uid) {
+      const token = getToken();
+      try {
+        const res = await fetch(`/api/records/${encodeURIComponent(uid)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error('Delete failed');
+        syncLocalStorageDelete(uid);
+        await loadAndRenderDashboard();
+        showToast('Record deleted from data/records.xlsx.');
+      } catch {
+        showToast('Could not delete record from Excel file.');
+      }
     };
 
     function csvCell(val) {
@@ -663,16 +654,16 @@
     }
 
     function exportCsv() {
-      const rows = getFilteredRecords(collectRecords());
+      const rows = getFilteredRecords(cachedExcelRecords);
       if (rows.length === 0) {
         showToast('No records to export.');
         return;
       }
-      const header = ['Type', 'Name', 'Subtitle', 'Role/Category', 'Price/Rate', 'Contact', 'Contact Details', 'Location/Details', 'Date', 'Ref'];
+      const header = ['Type', 'Name', 'Subtitle', 'Role/Category', 'Availability/Specs', 'Price/Rate', 'Contact', 'Email/Owner/Location', 'Details', 'Date', 'Ref'];
       const lines = [
         header.map(csvCell).join(','),
         ...rows.map((r) =>
-          [r.typeLabel, r.name, r.subtitle, r.category, r.price, r.contact, r.contactSub, r.details, r.date, r.ref]
+          [r.typeLabel, r.name, r.subtitle, r.category, r.categorySub, r.price, r.contact, r.contactSub, r.details, r.date, r.ref]
             .map(csvCell)
             .join(',')
         )
@@ -681,7 +672,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ashwa-admin-records-${activeTypeFilter}.csv`;
+      a.download = `ashwa-records-${activeTypeFilter}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -689,7 +680,7 @@
       showToast('CSV report downloaded.');
     }
 
-    function setAuthenticated(flag) {
+    function setAuthenticated(flag, tokenValue) {
       const loginView = document.getElementById('admin-login-view');
       const dashView = document.getElementById('admin-dashboard-view');
       const userPill = document.getElementById('admin-user-pill');
@@ -697,67 +688,93 @@
 
       if (flag) {
         sessionStorage.setItem(SESSION_KEY, '1');
+        if (tokenValue) sessionStorage.setItem(TOKEN_KEY, tokenValue);
         loginView.classList.add('hidden');
         dashView.classList.remove('hidden');
         userPill.classList.remove('hidden');
         logoutBtn.classList.remove('hidden');
-        renderDashboard();
+        updateDownloadLink();
+        loadAndRenderDashboard();
       } else {
         sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+        cachedExcelRecords = [];
         loginView.classList.remove('hidden');
         dashView.classList.add('hidden');
         userPill.classList.add('hidden');
         logoutBtn.classList.add('hidden');
+        updateDownloadLink();
       }
     }
 
-    document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+    document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const user = document.getElementById('admin-username').value.trim();
-      const pass = document.getElementById('admin-password').value;
+      const username = document.getElementById('admin-username').value.trim();
+      const password = document.getElementById('admin-password').value;
       const errBox = document.getElementById('admin-login-error');
 
-      if (user === ADMIN_USER && pass === ADMIN_PASS) {
-        errBox.classList.add('hidden');
-        setAuthenticated(true);
-        showToast('Welcome back, adminshailu.');
-      } else {
-        errBox.textContent = 'Invalid username or password. Please try again.';
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.token) {
+          errBox.classList.add('hidden');
+          document.getElementById('admin-user-pill').textContent = `Signed in: ${data.username}`;
+          setAuthenticated(true, data.token);
+          showToast(`Welcome back, ${data.username}. Loaded from Excel.`);
+        } else {
+          errBox.textContent = data.error || 'Invalid username or password.';
+          errBox.classList.remove('hidden');
+        }
+      } catch {
+        errBox.textContent = 'Cannot reach local server. Start serve.js and open http://localhost:8080/admin.html.';
         errBox.classList.remove('hidden');
       }
     });
 
-    document.getElementById('admin-logout-btn').addEventListener('click', () => {
+    document.getElementById('admin-logout-btn').addEventListener('click', async () => {
+      const token = getToken();
+      try {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      } catch {}
       setAuthenticated(false);
       document.getElementById('admin-login-form').reset();
-      showToast('Logged out of Admin Portal.');
+      window.location.replace('index.html');
     });
 
     document.querySelectorAll('[data-type-filter]').forEach((el) => {
       el.addEventListener('click', () => {
         activeTypeFilter = el.dataset.typeFilter || 'all';
-        renderDashboard();
+        renderTableFromCache();
       });
     });
 
     document.getElementById('admin-search').addEventListener('input', (e) => {
       searchQuery = e.target.value;
-      renderDashboard();
+      renderTableFromCache();
     });
 
-    document.getElementById('admin-refresh-btn').addEventListener('click', () => {
-      renderDashboard();
-      showToast('Records refreshed.');
+    document.getElementById('admin-refresh-btn').addEventListener('click', async () => {
+      await loadAndRenderDashboard();
+      showToast('Reloaded records from data/records.xlsx.');
+    });
+
+    document.getElementById('admin-download-xlsx-btn').addEventListener('click', (e) => {
+      if (!getToken()) {
+        e.preventDefault();
+        showToast('Please sign in first.');
+      }
     });
 
     document.getElementById('admin-export-btn').addEventListener('click', exportCsv);
 
-    // Sync live if user creates records in another tab
-    window.addEventListener('storage', () => {
-      if (sessionStorage.getItem(SESSION_KEY) === '1') renderDashboard();
-    });
-
-    if (sessionStorage.getItem(SESSION_KEY) === '1') {
+    if (sessionStorage.getItem(SESSION_KEY) === '1' && getToken()) {
       setAuthenticated(true);
     }
   </script>

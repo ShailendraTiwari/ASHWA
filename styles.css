@@ -253,6 +253,16 @@ body {
   opacity: 1;
 }
 
+.header-socials a.header-whatsapp-link {
+  color: #1F8E4B;
+  opacity: 0.95;
+}
+
+.header-socials a.header-whatsapp-link:hover {
+  color: #128C7E;
+  transform: scale(1.1);
+}
+
 .header-utility-sep {
   color: rgba(197, 160, 63, 0.55);
   font-size: 0.78rem;
@@ -340,41 +350,83 @@ body {
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 2px;
+}
+
+.nav-sep {
+  width: 1px;
+  height: 30px;
+  background: linear-gradient(180deg, rgba(176, 138, 60, 0.15) 0%, rgba(162, 124, 48, 0.65) 50%, rgba(176, 138, 60, 0.15) 100%);
+  align-self: center;
+  flex-shrink: 0;
+  margin: 0 3px;
+  transition: opacity 0.2s ease;
+}
+
+/* Softly hide dividers touching the active gold pill (matching reference look) */
+.nav-link.active + .nav-sep,
+.nav-dropdown:has(.nav-link.active) + .nav-sep,
+.nav-sep:has(+ .nav-link.active),
+.nav-sep:has(+ .nav-dropdown .nav-link.active) {
+  opacity: 0;
 }
 
 .nav-link {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   color: var(--espresso);
   text-decoration: none;
-  font-size: 0.92rem;
-  font-weight: 500;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.15;
   position: relative;
-  padding: 4px 0;
-  transition: color 0.2s ease;
+  padding: 8px 13px;
+  border-radius: 12px;
+  transition: color 0.2s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.18s ease;
+  white-space: nowrap;
 }
 
-.nav-link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0%;
-  height: 2px;
-  background: var(--gold);
-  transition: width 0.25s ease;
-}
-
-.nav-link:hover,
-.nav-link.active {
+.nav-item-icon {
   color: var(--gold-deep);
+  flex-shrink: 0;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
 
-.nav-link:hover::after,
-.nav-link.active::after {
-  width: 100%;
+.nav-link-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
-/* Horses Dropdown Submenu (opens on hover, focus, or click) */
+.nav-link:hover {
+  color: var(--espresso-dark);
+  background: rgba(197, 160, 63, 0.13);
+}
+
+.nav-link:hover .nav-item-icon {
+  color: var(--espresso-dark);
+  transform: translateY(-1px);
+}
+
+.nav-link.active,
+.nav-link.active:hover {
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #B59142 0%, #8E6E2E 100%);
+  box-shadow: 0 4px 12px rgba(142, 110, 46, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.nav-link.active .nav-item-icon,
+.nav-link.active:hover .nav-item-icon,
+.nav-link.active .nav-dropdown-chevron,
+.nav-link.active:hover .nav-dropdown-chevron {
+  color: #FFFFFF;
+}
+
+/* Horses & Support Dropdown Submenu (opens on hover, focus, or click) */
 .nav-dropdown {
   position: relative;
   display: inline-flex;
@@ -385,9 +437,6 @@ body {
   background: transparent;
   border: none;
   font-family: var(--font-sans);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   cursor: pointer;
 }
 
@@ -432,6 +481,12 @@ body {
   left: 0;
   right: 0;
   height: 12px;
+}
+
+.nav-dropdown-right .nav-dropdown-menu {
+  left: auto;
+  right: -8px;
+  min-width: 224px;
 }
 
 .nav-dropdown:hover .nav-dropdown-menu,
@@ -1412,6 +1467,25 @@ body {
   font-weight: 600;
 }
 
+.nav-link-sale .nav-item-icon {
+  color: var(--maroon-accent);
+}
+
+.nav-link-sale:hover {
+  color: var(--maroon-accent);
+  background: rgba(122, 30, 44, 0.08);
+}
+
+.nav-link-sale.active,
+.nav-link-sale.active:hover {
+  color: #FFFFFF;
+}
+
+.nav-link-sale.active .nav-item-icon,
+.nav-link-sale.active:hover .nav-item-icon {
+  color: #FFFFFF;
+}
+
 /* ==========================================================================
    HORSE SALE LISTING SUBMISSION SECTION
    ========================================================================== */
@@ -2379,6 +2453,252 @@ body {
   border-top: 1px solid var(--gold-border);
 }
 
+/* ==========================================================================
+   HORSE STORE SECTION (live reader for store/store.xlsx + store/images/)
+   ========================================================================== */
+.store-section {
+  background-color: var(--bg-cream);
+  background-image: var(--watermark-pattern);
+  border-top: 1px solid var(--gold-border);
+}
+
+.store-section code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: #FFFFFF;
+  border: 1px solid var(--gold-border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--espresso-dark);
+}
+
+.store-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.store-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.store-status-line {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.store-card {
+  background: #FFFFFF;
+  border: 1.5px solid rgba(197, 160, 63, 0.32);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-soft);
+  transition: var(--transition);
+}
+
+.store-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold);
+  box-shadow: var(--shadow-card);
+}
+
+.store-card-media {
+  position: relative;
+  height: 230px;
+  background: linear-gradient(135deg, #F6F1E4 0%, #ECE3CE 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.store-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s ease;
+}
+
+.store-card:hover .store-card-media img {
+  transform: scale(1.05);
+}
+
+.store-img-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 18px;
+  color: var(--gold-deep);
+}
+
+.store-img-placeholder span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.store-card-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-grow: 1;
+}
+
+.store-card-id {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.store-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.42rem;
+  font-weight: 700;
+  color: var(--espresso-dark);
+  line-height: 1.18;
+}
+
+.store-card-desc {
+  font-size: 0.85rem;
+  color: var(--text-body);
+  line-height: 1.55;
+  flex-grow: 1;
+}
+
+.store-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(197, 160, 63, 0.22);
+  flex-wrap: wrap;
+}
+
+.store-price {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--espresso-dark);
+}
+
+@media (max-width: 1080px) {
+  .store-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .store-grid {
+    grid-template-columns: 1fr;
+  }
+  .store-toolbar-right {
+    width: 100%;
+  }
+  .store-toolbar-right .search-box,
+  .store-toolbar-right .btn {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   SUPPORT SECTION (Veterinarian / Vaccinator, Nutrition / Supplements)
+   ========================================================================== */
+.support-section {
+  background-color: var(--bg-ivory);
+  background-image: var(--watermark-pattern);
+  border-top: 1px solid var(--gold-border);
+}
+
+.support-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.support-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--gold-border);
+  border-top: 4px solid var(--gold);
+  border-radius: var(--radius-md);
+  padding: 28px 24px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  transition: var(--transition);
+}
+
+.support-card:hover {
+  border-color: var(--gold);
+  transform: translateY(-4px);
+}
+
+.support-card.highlighted {
+  border-color: var(--maroon-accent);
+  border-top-color: var(--maroon-accent);
+  box-shadow: 0 16px 38px rgba(110, 30, 42, 0.16);
+  transform: translateY(-4px);
+}
+
+.support-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 8px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.support-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  color: var(--espresso-dark);
+  margin-bottom: 10px;
+}
+
+.support-card p {
+  font-size: 0.88rem;
+  color: var(--text-body);
+  margin-bottom: 18px;
+  flex-grow: 1;
+}
+
+@media (max-width: 1080px) {
+  .support-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .science-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3241,10 +3561,20 @@ body {
    ========================================================================== */
 @media (max-width: 1240px) {
   .main-nav {
-    gap: 15px;
+    gap: 1px;
+  }
+  .nav-sep {
+    height: 26px;
+    margin: 0 1px;
   }
   .nav-link {
-    font-size: 0.86rem;
+    font-size: 0.72rem;
+    padding: 7px 8px;
+    border-radius: 10px;
+  }
+  .nav-item-icon {
+    width: 16px;
+    height: 16px;
   }
   .container {
     padding: 0 22px;
@@ -3272,7 +3602,8 @@ body {
   .matchmaker-output {
     position: static;
   }
-  .science-grid {
+  .science-grid,
+  .support-grid {
     grid-template-columns: 1fr;
   }
   .timeline-grid,
