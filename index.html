@@ -23,7 +23,7 @@
       <div class="container announcement-inner">
         <div class="announcement-left">
           <span class="pulse-dot"></span>
-          <span><strong>2026 STUD SEASON OPEN:</strong> Chilled &amp; Cryo-Frozen Semen Worldwide Export (WFFS &amp; 6-Panel Clear)</span>
+          <span><strong>2026 STUD SEASON OPEN:</strong> Chilled &amp; Cryo-Frozen Semen Available Across India (WFFS Negative &amp; 6-Panel Clear)</span>
         </div>
         <div class="announcement-right">
           <a href="#booking-section" class="announcement-link">Veterinary Desk: (+91) 81188 74220</a>
@@ -473,7 +473,7 @@
                   </div>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" id="sale-photo-group">
                   <label id="sale-photo-label">Horse Photo (Upload or Choose Default Portrait)</label>
                   <div class="sale-photo-picker">
                     <div class="sale-photo-preview-box">
@@ -547,10 +547,10 @@
 
           <div class="helper-layout">
             <aside class="sale-info-card helper-info-card">
-              <span class="mono-tag">TRUSTED STABLE STAFF</span>
-              <h3>Add a Skilled Horse Helper</h3>
-              <p>
-                Whether you need a confident rider to exercise a stallion, a caring groom for daily brushing and nutrition, or a knowledgeable caretaker for breeding and foaling, add their profile here so stud owners can contact them directly.
+              <span class="mono-tag" id="helper-info-tag">TRUSTED STABLE STAFF</span>
+              <h3 id="helper-info-heading">Add a Skilled Horse Helper / Trainer</h3>
+              <p id="helper-info-desc">
+                Whether you need a confident trainer to exercise and school a stallion, a caring groom for daily brushing and nutrition, or a knowledgeable caretaker for breeding and care, add their profile here.
               </p>
 
               <ul class="sale-benefits-list">
@@ -562,8 +562,8 @@
               <div class="sale-live-counter">
                 <span class="sale-counter-num" id="helper-total-count">0</span>
                 <div>
-                  <strong>Registered Helpers</strong>
-                  <span class="sale-counter-sub">Saved locally across refreshes</span>
+                  <strong>Registered Helpers &amp; Trainers</strong>
+                  <span class="sale-counter-sub">Saved locally &amp; synced to Excel</span>
                 </div>
               </div>
             </aside>
@@ -571,8 +571,31 @@
             <div class="sale-form-card">
               <form id="helper-form">
                 <div class="form-header">
-                  <h3>Add Helper Profile &amp; Skills</h3>
+                  <h3 id="helper-form-heading">Add Helper Profile &amp; Skills</h3>
                   <span class="mono-tag">REQUIRED FIELDS *</span>
+                </div>
+
+                <!-- Helper / Trainer Radio Button Choice (Default: Helper) -->
+                <div class="sale-mode-group" role="radiogroup" aria-label="Staff Type">
+                  <span class="sale-mode-label">Select Profile Type *</span>
+                  <div class="sale-mode-radios">
+                    <label class="sale-radio-option active" id="staff-helper-radio-label">
+                      <input type="radio" name="staffType" value="helper" checked />
+                      <span class="custom-radio-dot" aria-hidden="true"></span>
+                      <span class="sale-radio-text">
+                        <strong>Helper</strong>
+                        <small>Groom, caretaker &amp; stable staff</small>
+                      </span>
+                    </label>
+                    <label class="sale-radio-option" id="staff-trainer-radio-label">
+                      <input type="radio" name="staffType" value="trainer" />
+                      <span class="custom-radio-dot" aria-hidden="true"></span>
+                      <span class="sale-radio-text">
+                        <strong>Trainer</strong>
+                        <small>Rider, schooling &amp; show trainer</small>
+                      </span>
+                    </label>
+                  </div>
                 </div>
 
                 <div class="form-row-3">
@@ -639,7 +662,7 @@
                     <input type="text" id="helper-breeds" placeholder="e.g., Marwari, Kathiawari, Arabian" class="luxury-input" />
                   </div>
                   <div class="form-group">
-                    <label for="helper-photo-input">Helper Photo (Optional)</label>
+                    <label for="helper-photo-input" id="helper-photo-label">Helper Photo (Optional)</label>
                     <div class="helper-photo-row">
                       <div class="helper-photo-preview" id="helper-photo-preview">A</div>
                       <label class="btn btn-outline-gold btn-sm video-upload-label">
@@ -670,7 +693,7 @@
                   <textarea id="helper-bio" rows="2" placeholder="Describe riding ability, daily horse care routine, past stud farms worked at, or special strengths..." class="luxury-input"></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-gold btn-lg full-width">
+                <button type="submit" id="helper-submit-btn" class="btn btn-gold btn-lg full-width">
                   Add Helper to ASHWA Directory →
                 </button>
               </form>
@@ -697,12 +720,12 @@
         </div>
       </section>
 
-      <!-- INTERACTIVE GENETIC PAIRING LAB (BREEDING MATCHMAKER) -->
+      <!-- INTERACTIVE BREEDING PAIRING LAB (BREEDING MATCHMAKER) -->
       <section id="matchmaker-section" class="section matchmaker-section">
         <div class="container">
           <div class="section-heading-royal">
             <span class="heading-subtitle">Equine Genomics Simulator</span>
-            <h2 class="heading-main">Genetic Pairing Lab</h2>
+            <h2 class="heading-main">Breeding Pairing Lab</h2>
             <div class="ornamental-divider" aria-hidden="true">
               <svg viewBox="0 0 260 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <line x1="0" y1="11" x2="96" y2="11" stroke="#C5A03F" stroke-width="1"/>
@@ -1259,14 +1282,7 @@
                 <div class="form-row-2">
                   <div class="form-group">
                     <label for="booking-horse">Selected ASHWA Stallion / Horse *</label>
-                    <select id="booking-horse" class="luxury-select full-width" required>
-                      <option value="Maharaja Rudra VII (Marwari Sire)">Maharaja Rudra VII — Marwari Sire</option>
-                      <option value="Al-Surya Ashwa (Egyptian Arabian Sire)">Al-Surya Ashwa — Egyptian Arabian Sire</option>
-                      <option value="Agni von Ashwa (Warmblood Grand Prix Sire)">Agni von Ashwa — Warmblood Sire</option>
-                      <option value="Vayuvega Gold (Imperial Buckskin Sire)">Vayuvega Gold — Buckskin Sire</option>
-                      <option value="Maharani Indira (Embryo / ICSI Donor Mare)">Maharani Indira — ICSI Donor Mare</option>
-                      <option value="Tara Devi & Rajveer (2026 Colt Acquisition)">Rajveer of Ashwa — 2026 Colt Prospect</option>
-                    </select>
+                    <input type="text" id="booking-horse" required placeholder="e.g., Maharaja Rudra VII (Marwari Sire)" class="luxury-input" />
                   </div>
                   <div class="form-group">
                     <label for="booking-protocol">Preferred Reproductive Protocol</label>
@@ -1368,7 +1384,7 @@
 
         <div class="footer-bottom">
           <p>© 2026 ASHWA Stud. All Rights Reserved. Bloodlines DNA-Verified via ISAG Standards.</p>
-          <p class="sanskrit-motto">“अश्वो वै वीर्यं” — The Horse is Verily Noble Strength &amp; Valor.</p>
+          <p class="sanskrit-motto">“अश्वः पराक्रमस्य प्रतीकः” — The Horse — A Symbol of Excellence &amp; Valor.</p>
         </div>
       </div>
     </footer>
@@ -1440,7 +1456,7 @@
   <div id="toast" class="royal-toast hidden" role="status" aria-live="polite"></div>
 
   <!-- Application Script -->
-  <script src="app.js?v=20261224-3"></script>
+  <script src="app.js?v=20261224-8"></script>
   <script type="module">
   // Import the functions you need from the SDKs you need
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";

@@ -37,6 +37,8 @@ jobs:
           node-version: '20'
       - name: Sync Horse Store Excel to JSON
         run: node server/export-store-json.js
+      - name: Sync Horses Excel to JSON
+        run: node server/export-horses-json.js
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

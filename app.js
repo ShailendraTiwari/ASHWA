@@ -1,6 +1,6 @@
 /**
  * ASHWA Stud — Royal Ivory, Antique Gold & Espresso Brown Theme Engine
- * Interactive Studbook, Top News, 3-Gen Horizontal Pedigree, Genetic Pairing Lab & Booking
+ * Interactive Studbook, Top News, 3-Gen Horizontal Pedigree, Breeding Pairing Lab & Booking
  */
 
 const CURRENCY_RATES = {
@@ -145,7 +145,7 @@ const ORNAMENT_SVG = `
 // ============================================================================
 // OFFICIAL 2026 ASHWA STUD DATABASE (with full 3-generation pedigree brackets)
 // ============================================================================
-const HORSES_DB = [
+let HORSES_DB = [
   {
     id: 'rudra',
     name: 'Maharaja Rudra VII',
@@ -750,15 +750,19 @@ window.resetRosterFilters = function () {
 };
 
 // ============================================================================
-// INTERACTIVE GENETIC PAIRING LAB
+// INTERACTIVE BREEDING PAIRING LAB
 // ============================================================================
 let selectedSireId = 'rudra';
 let mareMode = 'preset';
 let selectedPresetMareId = 'indira-mare';
 
-function initMatchmakerUI() {
+function renderMatchmakerSires() {
   const sireListEl = document.getElementById('matchmaker-sire-list');
+  if (!sireListEl) return;
   const stallions = HORSES_DB.filter((h) => h.category === 'stallion');
+  if (stallions.length > 0 && !stallions.some((s) => s.id === selectedSireId)) {
+    selectedSireId = stallions[0].id;
+  }
 
   sireListEl.innerHTML = stallions
     .map(
@@ -782,6 +786,10 @@ function initMatchmakerUI() {
       runGeneticSimulation();
     });
   });
+}
+
+function initMatchmakerUI() {
+  renderMatchmakerSires();
 
   const presetMareListEl = document.getElementById('preset-mare-list');
   presetMareListEl.innerHTML = PRESET_MARES.map(
@@ -990,19 +998,14 @@ window.selectSireInMatchmaker = function (sireId) {
 
 window.prefillBookingFromMatch = function (sireId, damName) {
   const sire = HORSES_DB.find((h) => h.id === sireId);
-  const selectEl = document.getElementById('booking-horse');
+  const horseInput = document.getElementById('booking-horse');
   const notesEl = document.getElementById('booking-notes');
 
-  if (sire && selectEl) {
-    for (let i = 0; i < selectEl.options.length; i++) {
-      if (selectEl.options[i].value.includes(sire.name)) {
-        selectEl.selectedIndex = i;
-        break;
-      }
-    }
+  if (sire && horseInput) {
+    horseInput.value = `${sire.name} (${sire.breed} ${sire.genderLabel || 'Horse'})`;
   }
   if (notesEl && sire) {
-    notesEl.value = `Genetic Pairing Lab Selection: Sire ${sire.name} (${sire.regNo}) × Dam "${damName}". Requesting veterinary breeding contract & semen dispatch schedule.`;
+    notesEl.value = `Breeding Pairing Lab Selection: Sire ${sire.name} (${sire.regNo}) × Dam "${damName}". Requesting veterinary breeding contract & semen dispatch schedule.`;
   }
   document.getElementById('booking-section')?.scrollIntoView({ behavior: 'smooth' });
 };
@@ -1349,6 +1352,7 @@ function applySaleBuyModeUI(mode) {
   const yearLabel = document.getElementById('sale-year-label');
   const sellerLabel = document.getElementById('sale-seller-label');
   const sellerInput = document.getElementById('sale-seller');
+  const photoGroup = document.getElementById('sale-photo-group');
   const photoLabel = document.getElementById('sale-photo-label');
   const summaryLabel = document.getElementById('sale-summary-label');
   const summaryInput = document.getElementById('sale-summary');
@@ -1367,7 +1371,8 @@ function applySaleBuyModeUI(mode) {
   if (yearLabel) yearLabel.textContent = isBuy ? 'Preferred Foal Year *' : 'Year Foaled *';
   if (sellerLabel) sellerLabel.textContent = isBuy ? 'Buyer Name *' : 'Owner / Seller Name *';
   if (sellerInput) sellerInput.placeholder = isBuy ? 'e.g., Rajeshwar Patel' : 'e.g., Thakur Vikram Singh';
-  if (photoLabel) photoLabel.textContent = isBuy ? 'Reference Horse Photo (Optional)' : 'Horse Photo (Upload or Choose Default Portrait)';
+  if (photoGroup) photoGroup.classList.toggle('hidden', isBuy);
+  if (photoLabel) photoLabel.textContent = 'Horse Photo (Upload or Choose Default Portrait)';
   if (summaryLabel) summaryLabel.textContent = isBuy ? 'Required Traits, Purpose & Notes' : 'Horse Details, Training & Achievements';
   if (summaryInput) {
     summaryInput.placeholder = isBuy
@@ -1809,6 +1814,44 @@ window.resetHelperFilters = function () {
   renderHelpers();
 };
 
+function applyStaffTypeUI(type) {
+  const isTrainer = type === 'trainer';
+  const helperLabelEl = document.getElementById('staff-helper-radio-label');
+  const trainerLabelEl = document.getElementById('staff-trainer-radio-label');
+  const formHeading = document.getElementById('helper-form-heading');
+  const infoTag = document.getElementById('helper-info-tag');
+  const infoHeading = document.getElementById('helper-info-heading');
+  const infoDesc = document.getElementById('helper-info-desc');
+  const roleSelect = document.getElementById('helper-role');
+  const photoLabel = document.getElementById('helper-photo-label');
+  const nameInput = document.getElementById('helper-name');
+  const bioInput = document.getElementById('helper-bio');
+  const submitBtn = document.getElementById('helper-submit-btn');
+
+  helperLabelEl?.classList.toggle('active', !isTrainer);
+  trainerLabelEl?.classList.toggle('active', isTrainer);
+
+  if (formHeading) formHeading.textContent = isTrainer ? 'Add Trainer Profile & Skills' : 'Add Helper Profile & Skills';
+  if (infoTag) infoTag.textContent = isTrainer ? 'CERTIFIED RIDERS & TRAINERS' : 'TRUSTED STABLE STAFF';
+  if (infoHeading) infoHeading.textContent = isTrainer ? 'Add a Skilled Horse Trainer' : 'Add a Skilled Horse Helper';
+  if (infoDesc) {
+    infoDesc.textContent = isTrainer
+      ? 'Register an experienced horse rider, gait trainer, or show-ring handler specializing in schooling young stock, stallion exercise, and ring preparation.'
+      : 'Whether you need a caring groom for daily brushing and nutrition, or a knowledgeable caretaker for breeding and stable hygiene, add their profile here.';
+  }
+  if (roleSelect) {
+    roleSelect.value = isTrainer ? 'Horse Rider & Trainer' : 'Daily Care & Groom';
+  }
+  if (photoLabel) photoLabel.textContent = isTrainer ? 'Trainer Photo (Optional)' : 'Helper Photo (Optional)';
+  if (nameInput) nameInput.placeholder = isTrainer ? 'e.g., Vikram Singh Rathore' : 'e.g., Ramesh Singh / Kavita Devi';
+  if (bioInput) {
+    bioInput.placeholder = isTrainer
+      ? 'Describe training methods, gait/Rewal schooling, show-ring experience, and past stud farms trained at...'
+      : 'Describe daily horse care routine, feeding, grooming, past stud farms worked at, or special strengths...';
+  }
+  if (submitBtn) submitBtn.textContent = isTrainer ? 'Add Trainer to ASHWA Directory →' : 'Add Helper to ASHWA Directory →';
+}
+
 function initHelperSection() {
   renderHelpers();
 
@@ -1818,6 +1861,14 @@ function initHelperSection() {
   const previewBox = document.getElementById('helper-photo-preview');
   const photoStatus = document.getElementById('helper-photo-status');
   const searchInput = document.getElementById('helper-search');
+
+  // Wire Helper / Trainer radio toggle (default: Helper)
+  document.querySelectorAll('input[name="staffType"]').forEach((radio) => {
+    radio.addEventListener('change', (e) => {
+      applyStaffTypeUI(e.target.value);
+    });
+  });
+  applyStaffTypeUI('helper');
 
   let uploadedPhoto = '';
 
@@ -1857,6 +1908,8 @@ function initHelperSection() {
 
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const staffType = form.querySelector('input[name="staffType"]:checked')?.value === 'trainer' ? 'trainer' : 'helper';
+    const isTrainer = staffType === 'trainer';
     const name = document.getElementById('helper-name').value.trim();
     const gender = document.getElementById('helper-gender').value;
     const experienceYears = parseInt(document.getElementById('helper-experience').value, 10) || 0;
@@ -1872,12 +1925,13 @@ function initHelperSection() {
     ).map((cb) => cb.value);
 
     if (!name || !phone) {
-      showToast('Please enter the helper’s name and contact phone.');
+      showToast(`Please enter the ${isTrainer ? 'trainer' : 'helper'}’s name and contact phone.`);
       return;
     }
 
     const newHelper = {
-      id: 'helper-' + Date.now(),
+      id: (isTrainer ? 'trainer-' : 'helper-') + Date.now(),
+      profileType: staffType,
       name,
       gender,
       role,
@@ -1887,7 +1941,7 @@ function initHelperSection() {
       location,
       salaryInr,
       breeds,
-      skills: skills.length ? skills : ['Grooming & Daily Care'],
+      skills: skills.length ? skills : [isTrainer ? 'Horse Riding' : 'Grooming & Daily Care'],
       bio:
         bio ||
         `Knowledgeable ${gender.toLowerCase()} ${role.toLowerCase()} with ${experienceYears} year(s) of experience riding, grooming, and caring for horses.`,
@@ -1899,10 +1953,9 @@ function initHelperSection() {
     saveHelpers();
 
     // Persist Helper / Trainer to data/records.xlsx via server API
-    const isTrainer = /trainer|rider/i.test(newHelper.role || '');
     saveRecordToExcel({
       uid: `helper:${newHelper.id}`,
-      type: isTrainer ? 'trainer' : 'helper',
+      type: staffType,
       typeLabel: isTrainer ? 'Trainer' : 'Helper',
       name: newHelper.name,
       subtitle: `${newHelper.gender} • ${newHelper.experienceYears} yr(s) exp`,
@@ -1921,6 +1974,7 @@ function initHelperSection() {
     });
 
     form.reset();
+    applyStaffTypeUI('helper');
     uploadedPhoto = '';
     if (previewBox) previewBox.textContent = 'A';
     if (photoStatus) photoStatus.textContent = 'Optional portrait';
@@ -1933,7 +1987,7 @@ function initHelperSection() {
     });
 
     renderHelpers();
-    showToast(`Added helper "${name}" — contact details visible to Admin only.`);
+    showToast(`Added ${isTrainer ? 'trainer' : 'helper'} "${name}" — contact details visible to Admin only.`);
     document.getElementById('helper-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
@@ -2106,12 +2160,41 @@ function initHorseStore() {
 // ============================================================================
 // INITIALIZATION & EVENT LISTENERS
 // ============================================================================
+async function loadHorsesCatalog() {
+  let data = null;
+  // 1. Live Excel API when running serve.js locally
+  try {
+    const res = await fetch('/api/horses', { cache: 'no-store' });
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !ct.includes('application/json')) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+  } catch {
+    // 2. Fallback to static horse/horses.json on GitHub Pages / static hosts
+    try {
+      const staticRes = await fetch('horse/horses.json', { cache: 'no-store' });
+      if (!staticRes.ok) throw new Error('HTTP ' + staticRes.status);
+      data = await staticRes.json();
+    } catch {
+      data = null;
+    }
+  }
+
+  if (data && Array.isArray(data.horses) && data.horses.length > 0) {
+    HORSES_DB = data.horses;
+    renderRoster();
+    renderMatchmakerSires();
+    runGeneticSimulation();
+    updateShortlistBadge();
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   renderRoster();
   initMatchmakerUI();
   initSaleForm();
   initHelperSection();
   initHorseStore();
+  loadHorsesCatalog();
   renderProtocolStep(1);
   updateShortlistBadge();
 
@@ -2443,7 +2526,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const studFarm = document.getElementById('booking-stud-farm').value.trim() || 'Private Equestrian Estate';
     const email = document.getElementById('booking-email').value.trim() || 'patron@estate.com';
     const phone = document.getElementById('booking-phone').value.trim() || '(+91) 81188 74220';
-    const horse = document.getElementById('booking-horse').value;
+    const horse = document.getElementById('booking-horse').value.trim() || 'Not specified';
     const protocol = document.getElementById('booking-protocol').value;
     const inquiryType =
       bookingForm.querySelector('input[name="inquiryType"]:checked')?.value || 'Stud Contract Reservation';
